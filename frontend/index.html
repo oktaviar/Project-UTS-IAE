@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Mini E-Commerce</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+
+<body class="container py-4">
+
+<h2>Mini E-Commerce Dashboard</h2>
+
+<hr>
+
+
+<h4>👤 Users</h4>
+
+<div class="row mb-2">
+    <div class="col"><input id="u_name" class="form-control" placeholder="👤 Name"></div>
+    <div class="col"><input id="u_email" class="form-control" placeholder="📧 Email"></div>
+    <div class="col"><input id="u_pass" class="form-control" placeholder="🔒 Password"></div>
+</div>
+
+<button class="btn btn-primary mb-3" onclick="createUser()">➕ Create User</button>
+<button class="btn btn-secondary mb-3" onclick="loadUsers()">🔄 Refresh</button>
+
+<table class="table table-bordered">
+    <thead>
+        <tr>
+            <th>🆔 ID</th><th>👤 Name</th><th>📧 Email</th><th>⚙️ Action</th>
+        </tr>
+    </thead>
+    <tbody id="userTable"></tbody>
+</table>
+
+<hr>
+
+
+<h4>📦 Products</h4>
+
+<div class="row mb-2">
+    <div class="col"><input id="p_name" class="form-control" placeholder="📦 Product Name"></div>
+    <div class="col"><input id="p_price" class="form-control" placeholder="💰 Price"></div>
+</div>
+
+<button class="btn btn-success mb-3" onclick="createProduct()">➕ Create Product</button>
+<button class="btn btn-secondary mb-3" onclick="loadProducts()">🔄 Refresh</button>
+
+<table class="table table-bordered">
+    <thead>
+        <tr>
+            <th>🆔 ID</th><th>📦 Name</th><th>💰 Price</th><th>⚙️ Action</th>
+        </tr>
+    </thead>
+    <tbody id="productTable"></tbody>
+</table>
+
+<hr>
+
+<h4>🧾 Orders</h4>
+
+<div class="row mb-2">
+    <div class="col"><input id="o_user" class="form-control" placeholder="👤 User ID"></div>
+    <div class="col"><input id="o_product" class="form-control" placeholder="📦 Product ID"></div>
+</div>
+
+<button class="btn btn-warning mb-3" onclick="createOrder()">➕ Create Order</button>
+<button class="btn btn-secondary mb-3" onclick="loadOrders()">🔄 Refresh</button>
+
+<table class="table table-bordered">
+    <thead>
+        <tr>
+            <th>🆔 ID</th><th>👤 User ID</th><th>📦 Product ID</th><th>⚙️ Action</th>
+        </tr>
+    </thead>
+    <tbody id="orderTable"></tbody>
+</table>
+
+<script>
+
+const userUrl = "http://localhost:8000/api";
+const orderUrl = "http://localhost:8001/api";
+const productUrl = "http://localhost:8002/api";
+
+
+function renderUsers(data){
+    document.getElementById("userTable").innerHTML =
+        data.map(u => `
+        <tr>
+            <td>${u?.id ?? '-'}</td>
+            <td>${u?.name ?? '-'}</td>
+            <td>${u?.email ?? '-'}</td>
+            <td>
+                <button class="btn btn-sm btn-warning" onclick="editUser(${u.id})">✏️ Edit</button>
+                <button class="btn btn-sm btn-danger" onclick="deleteUser(${u.id})">🗑️ Delete</button>
+            </td>
+        </tr>
+        `).join('');
+}
+
+function loadUsers(){
+    fetch(`${userUrl}/users`)
+    .then(r => r.json())
+    .then(renderUsers);
+}
+
+function createUser(){
+    fetch(`${userUrl}/users`, {
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body: JSON.stringify({
+            name:u_name.value,
+            email:u_email.value,
+            password:u_pass.value
+        })
+    }).then(()=>loadUsers());
+}
+
+function deleteUser(id){
+    fetch(`${userUrl}/users/${id}`, {method:"DELETE"})
+    .then(()=>loadUsers());
+}
+
+function editUser(id){
+    let name = prompt("✏️ New name:");
+    let email = prompt("📧 New email:");
+
+    fetch(`${userUrl}/users/${id}`, {
+        method:"PATCH",
+        headers:{"Content-Type":"application/json"},
+        body: JSON.stringify({name,email})
+    }).then(()=>loadUsers());
+}
+
+
+function renderProducts(data){
+    document.getElementById("productTable").innerHTML =
+        data.map(p => `
+        <tr>
+            <td>${p?.id ?? '-'}</td>
+            <td>${p?.name ?? '-'}</td>
+            <td>${p?.price ?? '-'}</td>
+            <td>
+                <button class="btn btn-sm btn-warning" onclick="editProduct(${p.id})">✏️ Edit</button>
+                <button class="btn btn-sm btn-danger" onclick="deleteProduct(${p.id})">🗑️ Delete</button>
+            </td>
+        </tr>
+        `).join('');
+}
+
+function loadProducts(){
+    fetch(`${productUrl}/products`)
+    .then(r => r.json())
+    .then(renderProducts);
+}
+
+function createProduct(){
+    fetch(`${productUrl}/products`, {
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body: JSON.stringify({
+            name:p_name.value,
+            price:p_price.value
+        })
+    }).then(()=>loadProducts());
+}
+
+function deleteProduct(id){
+    fetch(`${productUrl}/products/${id}`, {method:"DELETE"})
+    .then(()=>loadProducts());
+}
+
+function editProduct(id){
+    let name = prompt("✏️ New name:");
+    let price = prompt("💰 New price:");
+
+    fetch(`${productUrl}/products/${id}`, {
+        method:"PATCH",
+        headers:{"Content-Type":"application/json"},
+        body: JSON.stringify({name,price})
+    }).then(()=>loadProducts());
+}
+
+
+function renderOrders(res){
+    const data = res?.orders ?? res ?? [];
+
+    document.getElementById("orderTable").innerHTML =
+        data.map(o => {
+            const order = o?.order ?? o;
+
+            return `
+            <tr>
+                <td>${order?.id ?? '-'}</td>
+                <td>👤 ${order?.user_id ?? '-'}</td>
+                <td>📦 ${order?.product_id ?? '-'}</td>
+                <td>
+                    <button class="btn btn-sm btn-danger" onclick="deleteOrder(${order?.id})">🗑️ Delete</button>
+                </td>
+            </tr>
+            `;
+        }).join('');
+}
+
+function loadOrders(){
+    fetch(`${orderUrl}/orders`)
+    .then(r => r.json())
+    .then(renderOrders);
+}
+
+function createOrder(){
+    fetch(`${orderUrl}/orders`, {
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body: JSON.stringify({
+            user_id:o_user.value,
+            product_id:o_product.value
+        })
+    }).then(()=>loadOrders());
+}
+
+function deleteOrder(id){
+    fetch(`${orderUrl}/orders/${id}`, {method:"DELETE"})
+    .then(()=>loadOrders());
+}
+
+/* INIT */
+loadUsers();
+loadProducts();
+loadOrders();
+
+</script>
+
+</body>
+</html>
