@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Order;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Http\Request;
+use App\Jobs\ProcessOrder;
 
 class OrderController extends Controller
 {
@@ -15,7 +16,7 @@ class OrderController extends Controller
     $result = [];
 
     foreach ($orders as $order) {
-        $product = Http::get("http://localhost:8002/api/products/" . $order->product_id);
+        $product = Http::get("http://product-service:8002/api/products/" . $order->product_id);
 
         $result[] = [
             'order' => $order,
@@ -30,7 +31,7 @@ class OrderController extends Controller
     public function store(Request $request) {
 
         // ambil user dari UserService
-        $user = Http::get("http://localhost:8000/api/users/" . $request->user_id);
+        $user = Http::get("http://user-service:8000/api/users/" . $request->user_id);
 
         if (!$user->successful()) {
             return response()->json([
@@ -38,25 +39,22 @@ class OrderController extends Controller
             ], 404);
         }
         
-        $product = Http::get("http://localhost:8002/api/products/" . $request->product_id); 
+        $product = Http::get("http://product-service:8002/api/products/" . $request->product_id); 
         if (!$product->successful()) {
             return response()->json([
                 'message' => 'Product tidak ditemukan'
                 ], 404);
 }
 
-        $order = Order::create([
-            'user_id' => $request->user_id,
-            'product_id' => $request->product_id
-        ]);
+        ProcessOrder::dispatch([
+    'user_id' => $request->user_id,
+    'product_id' => $request->product_id
+    ]);
 
-        return response()->json($order);
+    return response()->json([
+    'message' => 'Order masuk queue dan sedang diproses'
+    ]);
 
-        $productData = $product->json();
-        return response()->json([
-            'order' => $order,
-            'product' => $productData
-            ]);
     }
 
     // ambil order berdasarkan user
@@ -65,13 +63,13 @@ class OrderController extends Controller
     $orders = Order::where('user_id', $user_id)->get();
 
     // ambil user 
-    $user = Http::get("http://localhost:8000/api/users/" . $user_id);
+    $user = Http::get("http://user-service:8000/api/users/" . $user_id);
 
     $result = [];
 
     foreach ($orders as $order) {
 
-        $product = Http::get("http://localhost:8002/api/products/" . $order->product_id);
+        $product = Http::get("http://product-service:8002/api/products/" . $order->product_id);
 
         $result[] = [
             'order' => $order,
